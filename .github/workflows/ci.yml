@@ -73,14 +73,20 @@ jobs:
         run: cargo test --lib
 
   shellcheck:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'sionic-onprem' }}
     steps:
+      # sionic-onprem runner image lacks tools ubuntu-latest preinstalls; archive.ubuntu.com is slow from the runner, so use the kakao mirror.
+      - name: Install system packages (sionic-onprem)
+        run: |
+          sudo sed -i -E 's#https?://(archive|security)\.ubuntu\.com/ubuntu#http://mirror.kakao.com/ubuntu#g' /etc/apt/sources.list.d/*.sources
+          sudo apt-get update -o Acquire::Retries=3
+          sudo apt-get install -y --no-install-recommends shellcheck
       - uses: actions/checkout@v4
       - run: shellcheck install.sh scripts/*.sh
 
   # A few seconds on Linux: catches a version bump that missed a file before any release build.
   versions:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'sionic-onprem' }}
     steps:
       - uses: actions/checkout@v4
       - run: scripts/check-versions.sh
